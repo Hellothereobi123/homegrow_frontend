@@ -21,7 +21,7 @@ The service UUID is in the advertisement, so the app can filter its scan by it.
 
 1. App connects and requests an MTU of 517.
 2. App subscribes to notifications on DATA.
-3. App writes `GET <n>` (ASCII) to CONTROL, e.g. `GET 10`. `n` is clamped to 50.
+3. App writes `GET <n>` (ASCII) to CONTROL, e.g. `GET 10`. `n` is clamped to 50. The app asks for 50.
 4. Pi notifies on DATA: one header, then `n` row messages, then one end marker.
 
 Subscribe to DATA **before** writing to CONTROL, or the first notifications are missed.
@@ -31,8 +31,8 @@ Subscribe to DATA **before** writing to CONTROL, or the first notifications are 
 All messages are compact JSON, one per notification, each well under 500 bytes.
 
 ```json
-{"t":"hdr","cols":["recorded_at","ph","ec","temperature_c","humidity","light_intensity","co2"],"n":10,"sensors_ok":true}
-{"t":"row","i":0,"v":["2026-10-09T08:54:20.250000+00:00",6.0,1.12,24.0,62.0,null,820.0]}
+{"t":"hdr","cols":["recorded_at","ph","ec","temperature_c","humidity","light_intensity","co2","water_temp","water_level","system_name"],"n":10,"sensors_ok":true}
+{"t":"row","i":0,"v":["2026-10-09T08:54:20.250000+00:00",6.0,1.12,24.0,62.0,null,820.0,19.8,true,"Tower A"]}
 {"t":"end"}
 ```
 
@@ -52,9 +52,19 @@ All messages are compact JSON, one per notification, each well under 500 bytes.
 | `humidity` | number | % RH | |
 | `light_intensity` | number | lux | Sensor not yet built — currently always `null` |
 | `co2` | number | ppm | |
+| `water_temp` | number | °C | Reservoir water temperature |
+| `water_level` | boolean | — | Low-level float sensor: `true` = water present, `false` = level too low (the app raises a low-water alert) |
+| `system_name` | string | — | Which growing system the row belongs to. The app splits rows per system by this name, like the Supabase rows |
 
 **Any column may be `null`** when that sensor is unimplemented, failed, or missing from the
 cycle. Treat `null` as "no reading", not as zero.
+
+`water_temp`, `water_level` and `system_name` were added later. A Pi that leaves them out of
+`cols` still works: the app treats missing columns as `null`. Rows with a `null` `system_name`
+go to the system the user synced from (or "Unassigned" when synced from the startup screen).
+
+The Pi's local SQLite uses different names for some of these (e.g. `humidity_pct`); rename
+them to the names above when building the rows.
 
 These names and units deliberately match the Supabase `sensor_readings` table so the app can
 reuse its existing row-mapping path unchanged.

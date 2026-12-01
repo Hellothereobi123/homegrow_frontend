@@ -52,7 +52,9 @@ export function CustomTabList(props: TabListProps) {
   const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
 
   return (
-    <View {...props} style={styles.tabListContainer}>
+    // Hidden to match the native build (hidden={true} in app-tabs.tsx). It floats over
+    // the page, so when shown it covers the app's top bar, including the Logout button.
+    <View {...props} style={[styles.tabListContainer, { display: 'none' }]}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
         <ThemedText type="smallBold" style={styles.brandText}>
           Expo Starter

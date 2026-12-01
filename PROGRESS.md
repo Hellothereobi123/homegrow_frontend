@@ -40,6 +40,14 @@ The app is a React Native (Expo SDK 57, RN 0.86) dashboard for hydroponic system
   - `useLatestInsight()` fetches it when the screen opens, then **hourly** (`INSIGHTS_REFRESH_MS`).
   - It currently shows a **dummy insight** (`USE_DUMMY_INSIGHT = true`), because the `insights` column doesn't exist yet. Set the flag to `false` once the column has data.
 - The readings refresh interval is set back to 5 minutes (`REFRESH_INTERVAL_MS`).
+- **Accounts with Supabase Auth (2026-11-16)**, replacing the hard-coded test users in the login screen:
+  - [`src/lib/supabase.ts`](src/lib/supabase.ts) holds the one Supabase client. Sessions are saved on the device (AsyncStorage), so users stay signed in across restarts; tokens refresh while the app is open.
+  - [`src/components/login-screen.tsx`](src/components/login-screen.tsx) has **Sign in** (email + password) and **Create account** (username, email, password, confirm). Inputs are checked before sending; Supabase errors are reworded.
+  - The username is saved in the account's user metadata. Readings are still filtered by `sensor_readings.username`, so a new account sees a Pi's data when its username matches the Pi's `SUPABASE_USERNAME` (default `admin`).
+  - Logout calls `supabase.auth.signOut()`.
+  - In the project's Supabase settings, email sign-up is on and **email confirmation is off** (`mailer_autoconfirm`), so a new account is signed in straight away. If confirmation is turned on, the app tells the user to check their email.
+  - Tested in the web preview against the real Supabase project: switching forms, the input checks, a failed sign-in, **creating an account** (signed in at once and loaded `admin`'s readings, so the read policy covers signed-in users), staying signed in after a reload, logout, and signing back in. **Not yet tested:** an APK build.
+  - Test account (username `admin`): its email and password are in `.env.test.local` (gitignored). Delete it in Supabase → Authentication → Users when no longer needed.
 
 ---
 
@@ -188,6 +196,7 @@ It currently fails because of the Android SDK's **CMake 3.22.1**, with the error
 - [ ] **Confirm the optimal ranges** for water temperature, humidity and CO₂.
 - [ ] **Clean up `temp_pi/`**, and decide what `pi/requirements.txt` should contain for the Pi.
 - [ ] **Fix the Expo version mismatch:** Expo reports `57.0.24 → ~57.0.30`. Run `npx expo install --check` when convenient.
+- [ ] **Accounts:** usernames aren't unique (Supabase Auth only enforces unique emails), and the username filter runs in the app, so it isn't security. The fix is a `profiles` table with a unique username, plus an RLS policy on `sensor_readings` that only returns rows for the signed-in account.
 
 ---
 
@@ -196,6 +205,8 @@ It currently fails because of the Android SDK's **CMake 3.22.1**, with the error
 | Path | Purpose |
 |---|---|
 | `src/app/index.tsx` | Whole app UI: home, system detail, dashboard, controls, vision, history, modals, Supabase fetches |
+| `src/lib/supabase.ts` | Supabase client with saved Auth sessions; username and error helpers |
+| `src/components/login-screen.tsx` | Sign in and create account (Supabase Auth) |
 | `src/ble/pi-ble.ts` | BLE scan, fetch and protocol handling |
 | `ble-protocol.md` | Pi ↔ app BLE contract |
 | `app.json` | Expo config, including the BLE plugin and Android package name |

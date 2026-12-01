@@ -8,7 +8,9 @@
     "scheme": "automatedhydroponicpj5e",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hydroos.automatedhydroponic"
     },
     "android": {
       "adaptiveIcon": {
